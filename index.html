@@ -30,6 +30,7 @@
       <a href="#apropos">À propos</a>
       <a href="#competences">Compétences</a>
       <a href="#projets">Projets</a>
+      <a href="#veille">Veille</a>
       <a href="#synthese">Synthèse E5</a>
       <a href="#parcours">Parcours</a>
       <a href="#contact">Contact</a>
@@ -54,6 +55,7 @@
       <div class="hero-buttons">
         <a class="btn" href="cv.pdf" target="_blank">Voir mon CV</a>
         <a class="btn" href="#contact">Me contacter</a>
+        <a class="btn" href="https://www.linkedin.com/in/sirine-bouzit-96b74833a/" target="_blank" rel="noopener">LinkedIn</a>
       </div>
     </div>
 
@@ -189,7 +191,7 @@
                 <span class="badge">Alternance</span>
                 <span class="meta">ZLP Company · depuis déc. 2025</span>
               </div>
-              <h4>Site d'entrainement de l'entreprise</h4>
+              <h4>Site web de l'entreprise</h4>
               <ul class="list">
                 <li>Maintenance et mise à jour du site web</li>
                 <li>Amélioration du référencement Google : mots-clés, balises méta, vitesse des pages</li>
@@ -316,78 +318,175 @@
                 <li>CSS</li>
                 <li>GitHub Pages</li>
               </ul>
-              <div class=" comps"><span>C3</span><span>C6</span></div>
+              <div class="comps"><span>C3</span><span>C6</span></div>
             </article>
           </div>
 
           <article class="project project-main">
             <div class="project-head">
-              <span class="badge">AP1</span>
+              <span class="badge">AP2</span>
               <span class="meta">Atelier de professionnalisation · novembre 2026</span>
             </div>
             <h4>Mise en place d'un service de temps NTP</h4>
-            <p class="project-intro">Dans un domaine Active Directory, toutes les machines doivent être à la même
-              heure : sinon l'authentification Kerberos échoue et les journaux deviennent inexploitables.
-              J'ai mis en place une chaîne de synchronisation complète, du serveur de temps public jusqu'au poste
-              client.</p>
+            <p class="project-intro">Objectif : synchroniser tous les équipements du domaine <code>sirine.lan</code>
+              sur une source de temps unique, avec pfSense comme serveur NTP principal. Kerberos refuse les
+              connexions quand l'écart d'heure dépasse 5 minutes : une horloge commune évite ces échecs et rend
+              les journaux comparables.</p>
 
             <div class="project-grid">
-              <!-- Schéma de l'infrastructure -->
+              <!-- Schéma de la chaîne NTP -->
               <div class="infra" aria-label="Schéma de la synchronisation NTP">
                 <p class="infra-title">Chaîne de synchronisation (UDP 123)</p>
                 <div class="node">
-                  <strong>pool.ntp.org</strong>
-                  <span>Serveurs de temps publics · Internet</span>
+                  <strong>fr.pool.ntp.org</strong>
+                  <span>Serveurs de temps publics · strate 2</span>
                 </div>
                 <div class="arrow"></div>
                 <div class="node node-accent">
                   <strong>pfSense · serveur NTP principal</strong>
-                  <span>WAN 10.10.1.140/24 · LAN 192.168.1.1/24</span>
+                  <span>LAN 192.168.1.1 · WAN 10.10.1.140 · strate 3</span>
                 </div>
                 <div class="arrow"></div>
                 <div class="node">
-                  <strong>Switch</strong>
-                  <span>192.168.1.5</span>
+                  <strong>SRV-AD · Windows Server 2022</strong>
+                  <span>AD DS + DNS · 192.168.1.10 · strate 4</span>
                 </div>
                 <div class="arrow"></div>
                 <div class="node">
-                  <strong>Windows Server · AD DS + DNS</strong>
-                  <span>Domaine sirine.lan · 192.168.1.10/24</span>
+                  <strong>PC-CLIENT · Windows 11 Pro</strong>
+                  <span>Membre du domaine · 192.168.1.15 · strate 5</span>
                 </div>
-                <div class="arrow"></div>
-                <div class="node">
-                  <strong>Poste client Windows</strong>
-                  <span>PC physique membre du domaine</span>
-                </div>
+                <p class="infra-foot">Réseau 192.168.1.0/24 · switch Cisco 2960-S (192.168.1.5), VLAN 330</p>
               </div>
 
               <!-- Étapes -->
               <div class="steps">
                 <h5>Étapes réalisées</h5>
                 <ol>
-                  <li>Installation des rôles AD DS et DNS sous Windows Server.</li>
-                  <li>Promotion du serveur en contrôleur de domaine <code>sirine.lan</code>.</li>
-                  <li>Adressage IP fixe : serveur en 192.168.1.10, passerelle pfSense en 192.168.1.1.</li>
-                  <li>Configuration de pfSense comme serveur NTP principal, synchronisé sur <code>pool.ntp.org</code>.
-                  </li>
-                  <li>Configuration du contrôleur de domaine pour qu'il prenne l'heure sur pfSense.</li>
-                  <li>Synchronisation automatique du poste client du domaine sur le contrôleur.</li>
-                  <li>Capture et analyse du trafic NTP avec Wireshark pour le rapport final.</li>
+                  <li>pfSense : service NTP sur l'interface LAN, synchronisé sur <code>fr.pool.ntp.org</code>.</li>
+                  <li>SRV-AD : rôles AD DS et DNS, promotion en contrôleur du domaine <code>sirine.lan</code>.</li>
+                  <li>Source de temps de l'AD réglée sur pfSense avec <code>w32tm /config /manualpeerlist:"192.168.1.1"</code>.</li>
+                  <li>PC-CLIENT joint au domaine : il prend l'heure sur SRV-AD sans réglage supplémentaire.</li>
+                  <li>Vérifications avec <code>w32tm /query /status</code> sur l'AD et le client.</li>
+                  <li>Analyse Wireshark des échanges NTP entre le client et l'AD.</li>
                 </ol>
+                <h5>Résultat</h5>
+                <p class="steps-result">Toute la chaîne est synchronisée. Wireshark mesure un décalage d'environ
+                  5 ms entre le client et l'AD, très inférieur aux 5 minutes tolérées par Kerberos.</p>
                 <h5>Outils</h5>
                 <ul class="tags">
-                  <li>Windows Server</li>
+                  <li>pfSense</li>
+                  <li>Windows Server 2022</li>
                   <li>AD DS</li>
                   <li>DNS</li>
-                  <li>pfSense</li>
-                  <li>NTP</li>
+                  <li>w32tm</li>
                   <li>Wireshark</li>
+                  <li>Cisco 2960-S</li>
                 </ul>
                 <div class="comps"><span>C1</span><span>C5</span></div>
+                <a class="btn ap-btn" href="ap2-ntp.pdf" target="_blank">Lire le rapport AP2 (PDF)</a>
               </div>
             </div>
           </article>
         </div>
+      </div>
+    </section>
+
+    <!-- ===== Veille technologique ===== -->
+    <section id="veille" class="section">
+      <div class="container">
+        <p class="eyebrow">Veille technologique</p>
+        <h2>L'IA au service de l'administration système et du DevOps</h2>
+        <p class="veille-question">Comment l'IA transforme-t-elle le métier d'administrateur, et quels risques crée-t-elle ?</p>
+
+        <!-- Pourquoi ce sujet + chiffre clé -->
+        <div class="veille-intro">
+          <div class="veille-why">
+            <h3 class="veille-h3">Pourquoi ce sujet ?</h3>
+            <p>En SISR, j'administre des serveurs : Active Directory, switch Cisco, VM Azure.
+               En alternance, je développe des outils web. Après le BTS, je vise une licence
+               professionnelle DevOps, entre le code et l'infrastructure.</p>
+          </div>
+          <div class="stat">
+            <span class="stat-num">90 %</span>
+            <p>des professionnels du logiciel utilisent l'IA dans leur travail, soit 14 % de plus en un an.</p>
+            <span class="stat-source">Source : rapport DORA 2025, Google</span>
+          </div>
+        </div>
+
+        <!-- Méthode -->
+        <h3 class="veille-h3">Ma méthode : des sources centralisées, un point chaque semaine</h3>
+        <div class="table-box">
+          <table class="veille-table">
+            <thead>
+              <tr><th>Outil</th><th>Usage</th><th>Fréquence</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Site web de ZLP Company</td><td>Alternance</td><td class="ok">✓</td><td></td><td class="ok">✓</td><td></td><td class="ok">✓</td><td></td></tr>
+              <tr><td>Outils internes pour l'équipe</td><td>Alternance</td><td></td><td></td><td></td><td class="ok">✓</td><td class="ok">✓</td><td></td></tr>
+              <tr><td>Cloud privé OpenNebula</td><td>École · groupe</td><td></td><td></td><td></td><td class="ok">✓</td><td class="ok">✓</td><td></td></tr>
+              <tr><td>Switch Cisco 2960</td><td>École · solo</td><td class="ok">✓</td><td></td><td></td><td></td><td class="ok">✓</td><td></td></tr>
+              <tr><td>Infrastructure Azure</td><td>École · solo</td><td class="ok">✓</td><td></td><td></td><td></td><td class="ok">✓</td><td></td></tr>
+              <tr><td>Portfolio</td><td>École · solo</td><td></td><td></td><td class="ok">✓</td><td></td><td></td><td class="ok">✓</td></tr>
+              <tr><td>AP2 · Service de temps NTP</td><td>École · solo</td><td class="ok">✓</td><td></td><td></td><td></td><td class="ok">✓</td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="veille-note">Pour chaque information, je vérifie la date et je remonte à la source d'origine.</p>
+
+        <!-- Les 4 axes -->
+        <h3 class="veille-h3">Ce que j'ai appris : 4 axes</h3>
+        <div class="axes">
+          <article class="axe">
+            <span class="axe-label">Axe 1</span>
+            <h4>Assistants IA et Infrastructure as Code</h4>
+            <p>Les assistants sont devenus des agents qui travaillent dans le terminal (Copilot CLI,
+               Claude Code…). Ansible Lightspeed transforme une demande en langage naturel en code Ansible.
+               L'IA accélère les livraisons, mais reste liée à plus d'échecs de déploiement.</p>
+          </article>
+          <article class="axe">
+            <span class="axe-label">Axe 2</span>
+            <h4>AIOps et observabilité</h4>
+            <p>L'IA appliquée à la supervision : détecter les écarts, relier les alertes pour trouver
+               la cause d'une panne, prévoir la charge et agir. En 2026, l'AIOps propose et exécute
+               des actions, mais l'humain garde la validation des actions à risque.</p>
+          </article>
+          <article class="axe">
+            <span class="axe-label">Axe 3</span>
+            <h4>Agents IA et protocole MCP</h4>
+            <p>Le MCP est la « prise universelle » entre une IA et les outils : un serveur MCP expose
+               des actions (lister les VM, lire des logs, interroger l'AD). Début 2026, plus de
+               10&nbsp;000 serveurs MCP publics existent.</p>
+          </article>
+          <article class="axe">
+            <span class="axe-label">Axe 4</span>
+            <h4>Risques, sécurité et AI Act</h4>
+            <p>Nouveau risque : l'injection de prompt indirecte, des instructions cachées qu'un agent
+               exécute. Bonnes pratiques : moindre privilège, authentification, validation humaine.
+               L'AI Act européen s'applique par étapes jusqu'en 2028.</p>
+          </article>
+        </div>
+
+        <!-- Impact et avis -->
+        <div class="veille-end">
+          <div>
+            <h3 class="veille-h3">Impact sur le métier</h3>
+            <p class="veille-quote">L'IA ne remplace pas l'administrateur : elle déplace son travail.</p>
+            <ul class="tags">
+              <li>Moins de saisie</li><li>Plus de relecture</li><li>Nouvelles compétences</li><li>Plus de sécurité</li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="veille-h3">Mon avis</h3>
+            <p>Cette veille confirme mon projet DevOps. Un agent mal configuré peut faire plus de dégâts
+               qu'un script classique : les bases du BTS (moindre privilège, sauvegardes, séparation des
+               droits) deviennent encore plus importantes.</p>
+            <p class="veille-next"><strong>Pistes à suivre :</strong> la sécurité du MCP, l'IA dans Azure,
+               Windows Server et Cisco, l'application de l'AI Act en décembre 2027.</p>
+          </div>
+        </div>
+
+        <a class="btn veille-btn" href="veille.pdf" target="_blank">Lire ma veille complète (PDF)</a>
       </div>
     </section>
 
@@ -412,6 +511,16 @@
             </thead>
             <tbody>
               <tr>
+                <td>AP1 · Service de temps NTP</td>
+                <td>Formation</td>
+                <td class="ok">✓</td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td class="ok">✓</td>
+                <td></td>
+              </tr>
+              <tr>
                 <td>Site web de ZLP Company</td>
                 <td>Alternance</td>
                 <td class="ok">✓</td>
@@ -422,64 +531,14 @@
                 <td></td>
               </tr>
               <tr>
-                <td>Outils internes pour l'équipe</td>
-                <td>Alternance</td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td class="ok">✓</td>
-                <td class="ok">✓</td>
-                <td></td>
-              </tr>
-              <tr>
-                <td>Cloud privé OpenNebula</td>
-                <td>École · groupe</td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td class="ok">✓</td>
-                <td class="ok">✓</td>
-                <td></td>
-              </tr>
-              <tr>
-                <td>Switch Cisco 2960</td>
-                <td>École · solo</td>
-                <td class="ok">✓</td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td class="ok">✓</td>
-                <td></td>
-              </tr>
-              <tr>
-                <td>Infrastructure Azure</td>
-                <td>École · solo</td>
-                <td class="ok">✓</td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td class="ok">✓</td>
-                <td></td>
-              </tr>
-              <tr>
                 <td>Portfolio</td>
-                <td>École · solo</td>
+                <td>Personnel</td>
                 <td></td>
                 <td></td>
                 <td class="ok">✓</td>
                 <td></td>
                 <td></td>
                 <td class="ok">✓</td>
-              </tr>
-              <tr>
-                <td>AP1 · Service de temps NTP</td>
-                <td>École · solo</td>
-                <td class="ok">✓</td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td class="ok">✓</td>
-                <td></td>
               </tr>
             </tbody>
           </table>
@@ -556,6 +615,10 @@
           <div class="contact-item">
             <span>E-mail</span>
             <a href="mailto:bouzitsirine@gmail.com">bouzitsirine@gmail.com</a>
+          </div>
+          <div class="contact-item">
+            <span>LinkedIn</span>
+            <a href="https://www.linkedin.com/in/sirine-bouzit-96b74833a/" target="_blank" rel="noopener">Sirine Bouzit</a>
           </div>
           <div class="contact-item">
             <span>Ville</span>
